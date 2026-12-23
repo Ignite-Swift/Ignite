@@ -71,22 +71,38 @@ struct StringAbsoluteLinksTests {
 
     @Test("Absolute links for URLs with query parameters and fragments", .publishingContext())
     func makingAbsoluteLinks_forURLsWithQueriesAndFragments() async throws {
-        // Note: (%3F is '?', %23 is '#')
         // Given
         let html = """
         <img src="/images/pic1.jpg?version=1.2#anchor">
         <a href="/about?page=2">About Us</a>
         <a href="/search?query=swift&sort=version">Swift Versions</a>
         """
-        let expectedAbsoluteLink1 = "https://example.com/images/pic1.jpg%3Fversion=1.2%23anchor"
-        let expectedAbsoluteLink2 = "https://example.com/about%3Fpage=2"
-        let expectedAbsoluteLink3 = "https://example.com/search%3Fquery=swift&sort=version"
+        let expectedAbsoluteLink1 = "https://example.com/images/pic1.jpg?version=1.2#anchor"
+        let expectedAbsoluteLink2 = "https://example.com/about?page=2"
+        let expectedAbsoluteLink3 = "https://example.com/search?query=swift&sort=version"
         // When
         let result = html.makingAbsoluteLinks(relativeTo: baseURL)
         // Then
         #expect(result.contains("src=\"\(expectedAbsoluteLink1)"))
         #expect(result.contains("href=\"\(expectedAbsoluteLink2)"))
         #expect(result.contains("href=\"\(expectedAbsoluteLink3)"))
+    }
+
+    @Test("Absolute links for paths that are already percent-encoded", .publishingContext())
+    func makingAbsoluteLinks_forPercentEncodedPaths() async throws {
+        // Note: a "%" that doesn't start an escape still has to be encoded, as %25.
+        // Given
+        let html = """
+        <img src="/images/my%20photo.jpg">
+        <a href="/caf%C3%A9/100%25">Encoded</a>
+        <a href="/my page/100%">Not encoded</a>
+        """
+        // When
+        let result = html.makingAbsoluteLinks(relativeTo: baseURL)
+        // Then
+        #expect(result.contains("src=\"https://example.com/images/my%20photo.jpg\""))
+        #expect(result.contains("href=\"https://example.com/caf%C3%A9/100%25\""))
+        #expect(result.contains("href=\"https://example.com/my%20page/100%25\""))
     }
 
     @Test("Absolute links for an invalid base URL", .publishingContext())
