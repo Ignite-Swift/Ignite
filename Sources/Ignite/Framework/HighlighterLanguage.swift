@@ -48,10 +48,22 @@ public enum HighlighterLanguage: String, Sendable {
         case .javaScript: .cLike
         case .kotlin: .cLike
         case .markdown: .markup
+        case .markupTemplating: .markup
         case .objectiveC: .c
+        case .php: .markupTemplating
         case .ruby: .cLike
         case .typeScript: .javaScript
         default: nil
+        }
+    }
+
+    /// The bundled PrismJS resource filename (without the `.js` extension).
+    var resourceName: String {
+        switch self {
+        case .cPlusPlus: "prism-cplusplus"
+        case .html, .markup: "prism-markup"
+        case .markupTemplating: "prism-markuptemplating"
+        default: "prism-\(rawValue.lowercased())"
         }
     }
 

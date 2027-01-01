@@ -17,6 +17,8 @@ struct HighlighterLanguageTests {
         (language: HighlighterLanguage.c, expectedDependency: HighlighterLanguage?.some(.cLike)),
         (language: HighlighterLanguage.cPlusPlus, expectedDependency: HighlighterLanguage?.some(.c)),
         (language: HighlighterLanguage.markdown, expectedDependency: HighlighterLanguage?.some(.markup)),
+        (language: HighlighterLanguage.markupTemplating, expectedDependency: HighlighterLanguage?.some(.markup)),
+        (language: HighlighterLanguage.php, expectedDependency: HighlighterLanguage?.some(.markupTemplating)),
         (language: HighlighterLanguage.typeScript, expectedDependency: HighlighterLanguage?.some(.javaScript)),
         (language: HighlighterLanguage.swift, expectedDependency: HighlighterLanguage?.none)
     ])

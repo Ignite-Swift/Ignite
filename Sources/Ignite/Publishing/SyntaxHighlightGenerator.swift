@@ -10,29 +10,44 @@ import Foundation
 struct SyntaxHighlightGenerator {
     var site: any Site
 
-    func generateSyntaxHighlighters(context: PublishingContext) -> String {
-        var result = ""
+    /// Returns PrismJS resource paths (without `.js`) ordered so `prism-core`
+    /// is always first and every transitive dependency precedes its dependents.
+    func resolvedFilenames(from requested: OrderedSet<HighlighterLanguage>) -> OrderedSet<String> {
+        var resolved = OrderedSet<HighlighterLanguage>()
+        var visiting = Set<HighlighterLanguage>()
 
-        var highlighters = context.syntaxHighlighters.union(
+        func visit(_ language: HighlighterLanguage) {
+            guard resolved.contains(language) == false else { return }
+            guard visiting.insert(language).inserted else { return }
+
+            if let dependency = language.dependency {
+                visit(dependency)
+            }
+
+            visiting.remove(language)
+            resolved.append(language)
+        }
+
+        for language in requested {
+            visit(language)
+        }
+
+        var filenames = OrderedSet(["Resources/js/prism-core"])
+        for language in resolved {
+            filenames.append("Resources/js/\(language.resourceName)")
+        }
+
+        return filenames
+    }
+
+    func generateSyntaxHighlighters(context: PublishingContext) -> String {
+        let requested = context.syntaxHighlighters.union(
             context.site.syntaxHighlighterConfiguration.languages
         )
-        var highlightersCount = 0
+        let filenames = resolvedFilenames(from: requested)
+        var contentsList = [String]()
 
-        // A lazy way to recursively scan through dependencies
-        repeat {
-            highlightersCount = highlighters.count
-            let dependencies = highlighters.compactMap(\.dependency)
-
-            for dependency in dependencies where highlighters.contains(dependency) == false {
-                highlighters.append(dependency)
-            }
-        } while highlightersCount != highlighters.count
-
-        var filenames = highlighters.map { "Resources/js/prism-\($0.rawValue.lowercased())" }
-        filenames.append("Resources/js/prism-core")
-
-        // Add our highlighters in reverse order, so dependencies are added first
-        for filename in filenames.reversed() {
+        for filename in filenames {
             guard let url = Bundle.module.url(forResource: filename, withExtension: "js") else {
                 context.addError(.missingSyntaxHighlighter(filename))
                 continue
@@ -43,9 +58,9 @@ struct SyntaxHighlightGenerator {
                 continue
             }
 
-            result += contents
+            contentsList.append(contents)
         }
 
-        return result
+        return contentsList.joined(separator: "\n")
     }
 }
